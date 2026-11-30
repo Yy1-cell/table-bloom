@@ -7,8 +7,20 @@ const SDK_URL = "https://esm.sh/@supabase/supabase-js@2.119.0";
 
 export async function createApi(cfg) {
   const { createClient } = await import(/* @vite-ignore */ SDK_URL);
+  // Session storage with an in-memory copy. Some in-app browsers (WeChat, Instagram…) drop or wipe
+  // localStorage, or a second copy of the page clears it; without the copy the very next request goes out
+  // signed-out and e.g. saving the profile fails. Our own sign-out still clears both.
+  const mem = new Map();
+  const storage = {
+    getItem(k) {
+      try { const v = localStorage.getItem(k); if (v != null) { mem.set(k, v); return v; } } catch {}
+      return mem.has(k) ? mem.get(k) : null;
+    },
+    setItem(k, v) { mem.set(k, v); try { localStorage.setItem(k, v); } catch {} },
+    removeItem(k) { mem.delete(k); try { localStorage.removeItem(k); } catch {} },
+  };
   const sb = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit" },
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit", storage },
   });
 
   const wrap = async (p) => {
@@ -135,7 +147,10 @@ export async function createApi(cfg) {
       const allowed = ["display_name", "avatar_emoji", "area_id", "language", "languages_spoken", "dietary_notes", "budget_cents", "dietary_tags", "onboarded_at"];
       const row = {};
       for (const k of allowed) if (k in patch) row[k] = patch[k];
-      return wrap(sb.from("profiles").update(row).eq("id", uid()).select().single());
+      // maybeSingle: no row back means the request went out signed-out (lost session), not a server bug.
+      const saved = await wrap(sb.from("profiles").update(row).eq("id", uid()).select().maybeSingle());
+      if (!saved) throw new ApiError("not_authenticated", "profile update matched no row");
+      return saved;
     },
     async savePrefs(slugs) {
       const id = uid();
