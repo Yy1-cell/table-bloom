@@ -174,6 +174,22 @@ export function openWelcome({ onClose } = {}) {
   return { el, close };
 }
 
+/**
+ * The welcome screen again, from the logo, the sign-in page's back button or "How it works".
+ * Signed out: the choice is kept and used after sign-in (as on the first visit).
+ * Signed in: it acts at once (meet → Discover, friends → host a friends table).
+ */
+export function openWelcomeAgain({ signedIn = false, onFriends } = {}) {
+  return openWelcome({
+    onClose: (intent) => {
+      if (!signedIn || !intent) return;
+      takeIntent();
+      if (intent === "friends") onFriends?.();
+      else location.hash = "#discover";
+    },
+  });
+}
+
 export function openGuide({ onClose } = {}) {
   if (document.getElementById("intro")) return null;
   let i = 0;

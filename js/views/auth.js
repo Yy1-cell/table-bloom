@@ -17,6 +17,7 @@ export async function render(root) {
     root.innerHTML = `
     <section class="auth2">
       <div class="blob2 b1" aria-hidden="true"></div><div class="blob2 b2" aria-hidden="true"></div>
+      <button type="button" class="a2-home" id="a-home">← ${esc(t("auth2.home"))}</button>
       <div class="a2-ico" aria-hidden="true">🍲</div>
       <h1 class="a2-title">${esc(t("auth2.t1"))}<br><span>${esc(t("auth2.t2"))}</span></h1>
       ${
@@ -85,6 +86,7 @@ export async function render(root) {
   }
 
   function wire() {
+    qs("#a-home", root)?.addEventListener("click", async () => (await import("./guide.js")).openWelcomeAgain());
     qs("#f-email", root)?.addEventListener("submit", (e) => {
       e.preventDefault();
       email = qs("#a-email", root).value.trim();

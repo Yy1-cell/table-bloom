@@ -905,3 +905,8 @@ body:has(#nl-badge-frame) #toasts { bottom: calc(var(--nav-h) + 72px + env(safe-
 .td-more > summary { cursor: pointer; font-weight: 700; color: #6b5d4b; }
 .td-more .facts { margin-top: 10px; }
 .sheet-detail .facts li b { font-weight: 700; }
+
+/* "← Back" on the sign-in page: returns to the welcome screen (two paths) */
+.auth2 .a2-home { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 4px; margin: -12px 0 10px; padding: 8px 14px 8px 10px; border: 0; border-radius: 999px; background: rgba(255,255,255,.7); color: var(--green-700); font: inherit; font-size: .95rem; font-weight: 600; cursor: pointer; }
+.auth2 .a2-home:hover { background: #fff; }
+.auth2 .a2-home:focus-visible { outline: 3px solid var(--green-400); outline-offset: 2px; }

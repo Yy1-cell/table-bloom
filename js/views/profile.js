@@ -108,7 +108,8 @@ export async function render(root) {
       await ev.prompt();
       draw();
     });
-    qs("#how-pf", root)?.addEventListener("click", async () => (await import("./guide.js")).openGuide());
+    qs("#how-pf", root)?.addEventListener("click", async () =>
+      (await import("./guide.js")).openWelcomeAgain({ signedIn: true, onFriends: () => { state.createPrefill = { audience: "friends" }; location.hash = "#new"; } }));
     qs("#about-pf", root)?.addEventListener("click", async () => (await import("./about.js")).openAbout());
     qs("#link-google", root)?.addEventListener("click", async (e) => {
       try {

@@ -293,6 +293,12 @@ async function onSession(session) {
 
 // ------------------------------------------------------------------ boot
 async function boot() {
+  // The logo is "home": Discover when signed in, the welcome screen (two paths) when signed out.
+  qs(".brand")?.addEventListener("click", async (e) => {
+    if (state.session) return;
+    e.preventDefault();
+    (await import("./views/guide.js")).openWelcomeAgain();
+  });
   initLang();
   renderChrome();
   // First visit: explain the whole app before anything else (sign-in comes after). Invite links go straight to the table.

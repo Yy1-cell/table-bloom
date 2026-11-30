@@ -135,6 +135,32 @@ async def safety_flow(b, base):
     await pg.close()
 
 
+async def home_flow(b, base):
+    print("\n[back to the welcome screen]")
+    pg, errs = await new_page(b, base, "en")
+    await pg.goto(base + "/#auth"); await pg.wait_for_timeout(1000)
+    await pg.click("[data-go=meet]"); await pg.wait_for_timeout(500)
+    check(await pg.locator("#intro").count() == 0, "welcome closes after picking a path")
+    await pg.click("#a-home"); await pg.wait_for_timeout(500)
+    check(await pg.locator("#intro [data-go=friends]").count() == 1, "sign-in page: Back reopens the welcome screen")
+    await pg.click("[data-go=meet]"); await pg.wait_for_timeout(500)
+    await pg.click(".brand"); await pg.wait_for_timeout(500)
+    check(await pg.locator("#intro [data-go]").count() == 2, "signed out: the logo opens the welcome screen")
+    await pg.click("[data-go=meet]"); await pg.wait_for_timeout(500)
+    await pg.check("#a-age"); await pg.click("#a-guest"); await pg.wait_for_timeout(1200)
+    await pg.fill("#pf-name", "Tester"); await pg.click("#pf [type=submit]"); await pg.wait_for_timeout(1000)
+    await pg.evaluate("document.querySelector('#intro')?.remove(); document.body.classList.remove('no-scroll')")
+    await pg.click(".brand"); await pg.wait_for_timeout(600)
+    check(await pg.locator("#intro").count() == 0 and (await pg.evaluate("location.hash")) == "#discover", "signed in: the logo goes to Discover")
+    await pg.evaluate("location.hash='#profile'"); await pg.wait_for_timeout(900)
+    await pg.click("#how-pf"); await pg.wait_for_timeout(500)
+    await pg.click("[data-go=friends]"); await pg.wait_for_timeout(1200)
+    check((await pg.evaluate("location.hash")) == "#new", "signed in: welcome → Eat with friends opens hosting")
+    check(await pg.locator("input[name=aud][value=friends]:checked").count() == 1, "…with Friends already picked")
+    check(not errs, f"home flow: no JS errors {errs[:3] if errs else ''}")
+    await pg.close()
+
+
 async def main():
     srv, base = serve()
     try:
@@ -143,6 +169,7 @@ async def main():
             await screens(b, base, "zh")
             await screens(b, base, "en")
             await safety_flow(b, base)
+            await home_flow(b, base)
             await b.close()
     finally:
         srv.shutdown()
