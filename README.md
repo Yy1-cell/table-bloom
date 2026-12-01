@@ -85,7 +85,7 @@ python3 -m http.server 8123
 
 **为了不花钱，有三道限制，请保持不动：**
 1. 站内闸门（`claim_google_map()`，已在数据库里）：每月最多 8,000 次、每天 500 次、每人每天 40 次（访客也算，朋友小范围测试用）地图加载，低于 Google 每月 10,000 次的免费额度。超出就自动用免费地图。想查用量：`select * from google_map_usage order by period desc;`
-2. Google Cloud 里：只开 **Maps JavaScript API**；Key 的“应用限制”选“网站”，只填你的域名（如 `https://tablebloom.netlify.app/*`）；“API 限制”只选 Maps JavaScript API；在“配额”里把“每天地图加载”上限设为 500（免费试用账号可能改不了，没关系，站内闸门已经兜底）；设预算提醒（如 $1）。
+2. Google Cloud 里：只开 **Maps JavaScript API**；Key 的“应用限制”选“网站”，只填你的域名（如 `https://yy1-cell.github.io/*`）；“API 限制”只选 Maps JavaScript API；在“配额”里把“每天地图加载”上限设为 500（免费试用账号可能改不了，没关系，站内闸门已经兜底）；设预算提醒（如 $1）。
 3. 出现任何问题（Key 被拒、额度用完、加载失败）页面会自动退回免费地图，且本次访问不再重试。
 
 代码不读取 Google 的店铺详情（评分、照片等）——那类接口更贵；店名由人输入或用站内免费数据预填。
