@@ -2,7 +2,7 @@
   "name": "Table & Bloom",
   "short_name": "Table&Bloom",
   "description": "Good food. Real connection. Make a table, find a place, and connect at your own pace.",
-  "id": "/",
+  "id": "./",
   "start_url": "./#discover",
   "scope": "./",
   "display": "standalone",
