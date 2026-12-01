@@ -3,7 +3,7 @@
  * - Never caches API calls (Supabase, map search): user data must always be live.
  * Bump CACHE_VERSION whenever you deploy changed files.
  */
-const CACHE_VERSION = "tb-v89";
+const CACHE_VERSION = "tb-v90";
 const SHELL = [
   "./",
   "./index.html",
@@ -26,6 +26,8 @@ const SHELL = [
   "./js/ui.js",
   "./js/geo.js",
   "./js/group-map.js",
+  "./js/time-poll.js",
+  "./js/place-names.js",
   "./vendor/leaflet/leaflet.js",
   "./vendor/leaflet/leaflet.css",
   "./js/toronto-venues.js",
@@ -48,6 +50,8 @@ const SHELL = [
   "./js/views/reflect.js",
   "./js/views/profile.js",
   "./js/views/diet.js",
+  "./js/views/safety.js",
+  "./js/views/about.js",
   "./js/maps.js",
   "./js/google-maps.js",
   "./icons/icon.svg",

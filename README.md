@@ -1,6 +1,6 @@
 # Table & Bloom（饭局）PWA
 
-多伦多华人／学生的“一起吃饭”应用。**网页应用（PWA）**：手机浏览器打开，可“添加到主屏幕”，像 App 一样使用，无需应用商店。
+多伦多华人／学生的“一起吃饭”应用。网址：<https://yy1-cell.github.io/table-bloom/>（旧地址 tablebloom.netlify.app 会自动跳转过来）。**网页应用（PWA）**：手机浏览器打开，可“添加到主屏幕”，像 App 一样使用，无需应用商店。
 
 - 不配置后端 → **演示模式**（数据只存在本机浏览器，任意邮箱登录，验证码 `123456`，对方的回应是模拟的；新账号自带已加入／待回复／已结束的饭局，饭局里有“演示：跳到饭后”按钮，可体验上传照片和写饭后日记；资料页有“重置演示数据”）
 - 配置 Supabase → **真实多人模式**（邮箱验证码登录，所有人共享同一份数据）
@@ -8,7 +8,7 @@
 ## 一、先在本地看一眼（1 分钟）
 
 ```bash
-cd table-bloom-pwa
+cd table-bloom
 python3 -m http.server 8123
 # 浏览器打开 http://localhost:8123
 ```
@@ -44,13 +44,15 @@ python3 -m http.server 8123
 
 ## 三、上线（静态网站，HTTPS 必须）
 
-整个文件夹就是网站，没有构建步骤。任选其一：Netlify（拖拽文件夹）、Vercel、Cloudflare Pages、GitHub Pages。
+整个文件夹就是网站，没有构建步骤。现在用 **GitHub Pages**（`main` 分支根目录）：每次推送到 `main` 就自动上线，免费。Netlify 已停止构建，不要再打开。
+
+注意：`netlify.toml` 里的安全响应头（防嵌入、内容安全策略等）只在 Netlify 上生效，GitHub Pages 不支持自定义响应头。
 上线后用手机打开：
 
 - **iPhone（Safari）**：分享按钮 → 添加到主屏幕
 - **安卓（Chrome）**：菜单 → 安装应用 / 添加到主屏幕
 
-**更新版本时**：改完文件后，把 `sw.js` 第一行附近的 `CACHE_VERSION = "tb-v1"` 改成 `tb-v2`（依次递增）再部署，用户会看到“有新版本，刷新”的提示。
+**更新版本时**：改完文件后，把 `sw.js` 里的 `CACHE_VERSION`（如 `tb-v90`）加 1 再部署；新增的 JS 文件也要加进 `sw.js` 的 `SHELL` 清单，否则离线时打不开，用户会看到“有新版本，刷新”的提示。
 
 ## 四、已内置的安全措施
 
@@ -69,8 +71,8 @@ python3 -m http.server 8123
 | `js/strings.js` | 中英文文案（改文案在这里） |
 | `js/geo.js` | 地点搜索（Photon/OpenStreetMap）、中点附近餐厅（Overpass） |
 | `supabase/schema.sql`、`seed_samples.sql` | 数据库结构、权限、函数、示例数据 |
-| `supabase/tests/test_schema.py` | 数据库规则测试（需本地 Postgres，80 项，含相册和存储权限） |
-| `tools/e2e_demo.py`、`e2e_journey.py`、`e2e_map.py`、`e2e_offline.py`、`check_i18n.py` | 浏览器端到端测试、离线测试、文案完整性检查 |
+| `supabase/migrations/` | 之后新增的数据库改动（在 SQL Editor 里按日期顺序运行） |
+| `tests/` | 单元测试（`npm test`）和浏览器测试（`npm run test:e2e`），见 `tests/README.md` |
 
 ## 六、地图与导航
 
@@ -95,5 +97,4 @@ python3 -m http.server 8123
 - 地图搜索用的是免费公共服务（Photon / Overpass），适合小规模；用户多了需换成自己的地图服务（Google Places、高德以外的海外服务等）。
 - 删除账号时数据库里的照片记录会清掉，但存储桶里的图片文件需要定期手动清理（Storage 页面）。
 - 没有站内推送：目前是打开应用时提示“申请通过了”。要做推送需要 Web Push（iPhone 需先安装到主屏幕），或之后做成微信小程序的订阅消息。
-- 没有后台管理界面：举报在 Supabase 的 `reports` 表里查看；封禁用户把 `profiles.status` 改成 `suspended`。
-- **真实 Supabase 模式我在这里无法联网实测**：数据库脚本已用本地 Postgres 测过，演示模式已用浏览器完整测过，但“前端 ↔ 你的 Supabase 项目”这一步请你配置后跑一遍（登录 → 发起 → 另一个账号加入）。
+- 管理页面（`#admin`，只有 `app_admins` 表里的账号能看到）可以处理举报、暂停用户、取消饭局。

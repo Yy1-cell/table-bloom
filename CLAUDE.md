@@ -26,5 +26,5 @@ A PWA with two goals: (1) less loneliness by meeting new people over small, safe
 - Not a dating app. Safety design (table rules, 3+ seats with strangers, real restaurant, hidden starting points) stays.
 
 ## Open items
-- SQL for the time poll (`supabase/migrations/2026-12-01_time_poll.sql`) not run yet; the section stays hidden until it is.
+- Time poll SQL has been run (verified 2026-12-01). `2026-11-27_revoke_trigger_rpc.sql` not run yet (security advisor still flags the two trigger functions).
 - Professor feedback still to do: calendar reminders (subscribe link / prompt after joining), extra safety ("I got home" check-in, verified badge).
