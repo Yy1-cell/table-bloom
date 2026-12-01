@@ -910,3 +910,18 @@ body:has(#nl-badge-frame) #toasts { bottom: calc(var(--nav-h) + 72px + env(safe-
 .auth2 .a2-home { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 4px; margin: -12px 0 10px; padding: 8px 14px 8px 10px; border: 0; border-radius: 999px; background: rgba(255,255,255,.7); color: var(--green-700); font: inherit; font-size: .95rem; font-weight: 600; cursor: pointer; }
 .auth2 .a2-home:hover { background: #fff; }
 .auth2 .a2-home:focus-visible { outline: 3px solid var(--green-400); outline-offset: 2px; }
+
+/* "When is everyone free?" on friends tables: a day × meal grid of toggles */
+.time-poll .tp-grid { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 6px; }
+.time-poll .tp-row { display: grid; grid-template-columns: minmax(84px, 1fr) 1fr 1fr; gap: 6px; align-items: center; }
+.time-poll .tp-day { font-size: .9rem; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.time-poll .tp-cell { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 40px; padding: 6px 10px; border: 1.5px solid var(--line, #e2e6dc); border-radius: 12px; background: #fff; color: inherit; font: inherit; font-size: .9rem; cursor: pointer; }
+.time-poll .tp-cell small { font-size: .78rem; color: var(--green-700, #365b3c); font-weight: 700; }
+.time-poll .tp-cell.on { background: var(--green-700, #365b3c); border-color: var(--green-700, #365b3c); color: #fff; }
+.time-poll .tp-cell.on small { color: #e4ecd8; }
+.time-poll .tp-cell:disabled { opacity: .4; cursor: not-allowed; }
+.time-poll .tp-cell:focus-visible { outline: 3px solid var(--green-400, #7fae7c); outline-offset: 2px; }
+.time-poll .tp-answered { margin: 4px 0 10px; }
+.time-poll .tp-best { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--green-50, #eef4e8); }
+.time-poll .tp-best small { display: block; color: var(--muted); }
+.time-poll .tp-now { font-size: .88rem; font-weight: 700; color: var(--green-700, #365b3c); white-space: nowrap; }

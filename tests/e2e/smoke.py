@@ -161,6 +161,42 @@ async def home_flow(b, base):
     await pg.close()
 
 
+async def poll_flow(b, base):
+    print("\n[friends table: when is everyone free?]")
+    pg, errs = await new_page(b, base, "en")
+    await sign_in_guest(pg, base)
+    tid = await pg.evaluate("""async () => {
+      const { api } = await import('/js/api.js');
+      const at = new Date(); at.setDate(at.getDate() + 5); at.setHours(19, 0, 0, 0);
+      const t = await api.createTable({ audience: 'friends', starts_at: at.toISOString(), capacity: 4, title: 'Poll test' });
+      // two friends join and tick times: both free on day 3 dinner, one also on day 2 lunch
+      const d = JSON.parse(localStorage.getItem('tb.demo.v2'));
+      const tb = d.tables.find((x) => x.id === t.id);
+      const slot = (day, h, m) => { const x = new Date(); x.setDate(x.getDate() + day); x.setHours(h, m, 0, 0); return x.toISOString(); };
+      tb.members.push({ user_id: 'u_annie', role: 'guest', status: 'joined', joined_at: new Date().toISOString(), free_slots: [slot(3, 18, 30), slot(2, 12, 0)] });
+      tb.members.push({ user_id: 'u_mia', role: 'guest', status: 'joined', joined_at: new Date().toISOString(), free_slots: [slot(3, 18, 30)] });
+      localStorage.setItem('tb.demo.v2', JSON.stringify(d));
+      return t.id;
+    }""")
+    await pg.evaluate(f"location.hash='#t-{tid}'"); await pg.reload(); await pg.wait_for_timeout(2000)
+    check(await pg.locator("#tp-section").count() == 1, "friends table shows 'When is everyone free?'")
+    check(await pg.locator("#tp-section .tp-cell").count() == 14, "grid has 7 days × lunch/dinner")
+    check("2 of 3 are free" in await pg.locator(".tp-best").inner_text(), "best time = the one both friends ticked (2 of 3)")
+    cell = pg.locator("#tp-section .tp-cell:not([disabled])").nth(5)
+    k = await cell.get_attribute("data-k")
+    await pg.locator(f'#tp-section [data-k="{k}"]').click(); await pg.wait_for_timeout(200)
+    check(await pg.locator(f'#tp-section [data-k="{k}"][aria-pressed=true]').count() == 1, "tapping a time ticks it")
+    check(await pg.locator("[data-act=tp-save]").count() == 1, "a Save button appears after a change")
+    await pg.click("[data-act=tp-save]"); await pg.wait_for_timeout(1200)
+    saved = await pg.evaluate(f"""(() => {{ const d = JSON.parse(localStorage.getItem('tb.demo.v2')); const t = d.tables.find(x => x.id === '{tid}'); return (t.members.find(m => m.role === 'host').free_slots || []).length; }})()""")
+    check(saved == 1, "my time is saved")
+    await pg.click("[data-act=tp-use]"); await pg.wait_for_timeout(1200)
+    check(await pg.locator(".tp-now").count() == 1, "host uses the best time; the table's time changes to it")
+    await pg.screenshot(path=os.path.join(SHOTS, "time_poll.png"), full_page=True)
+    check(not errs, f"poll flow: no JS errors {errs[:3] if errs else ''}")
+    await pg.close()
+
+
 async def main():
     srv, base = serve()
     try:
@@ -170,6 +206,7 @@ async def main():
             await screens(b, base, "en")
             await safety_flow(b, base)
             await home_flow(b, base)
+            await poll_flow(b, base)
             await b.close()
     finally:
         srv.shutdown()

@@ -242,6 +242,13 @@ export async function createApi(cfg) {
     listProposals(id) {
       return rpc("list_proposals", { p_table: id });
     },
+    // "When is everyone free?" (friends tables). Before the SQL is run list_times doesn't exist: null hides the section.
+    async listTimes(id) {
+      try { return await rpc("list_times", { p_table: id }); } catch { return null; }
+    },
+    async setMyTimes(id, slots) {
+      await changed(id, rpc("set_my_times", { p_table: id, p_slots: (slots || []).map((s) => new Date(s).toISOString()) }));
+    },
     listRemoved(id) {
       return rpc("list_removed", { p_table: id });
     },

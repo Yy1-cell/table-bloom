@@ -667,6 +667,22 @@ export const api = {
     const t = need(id);
     return t.members.filter((m) => m.status === "joined" && m.proposal).map((m) => ({ user_id: m.user_id, display_name: m.display_name || m.user_id, avatar_emoji: m.avatar_emoji, venue: m.proposal, proposed_at: m.proposed_at }));
   },
+  async listTimes(id) {
+    const t = need(id);
+    if (!t.is_private || !t.members.some((x) => x.user_id === ME && x.status === "joined")) return [];
+    return t.members.filter((m) => m.status === "joined").map((m) => ({ user_id: m.user_id, display_name: m.display_name || m.user_id, avatar_emoji: m.avatar_emoji, slots: m.free_slots || [] }));
+  },
+  async setMyTimes(id, slots) {
+    requireUser();
+    const t = need(id);
+    const m = t.members.find((x) => x.user_id === ME && x.status === "joined");
+    if (!t.is_private || !m || !["open", "full"].includes(t.status) || new Date(t.starts_at) <= new Date()) throw new ApiError("not_allowed");
+    const now = Date.now();
+    const clean = [...new Set((slots || []).map((s) => new Date(s).getTime()))].filter((k) => k > now && k < now + 15 * 864e5).sort((a, b) => a - b);
+    if (clean.length > 42) throw new ApiError("bad_request");
+    m.free_slots = clean.map((k) => new Date(k).toISOString());
+    persist();
+  },
   async listRemoved(id) {
     const t = need(id);
     if (t.host_id !== ME) return [];

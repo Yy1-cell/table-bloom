@@ -76,6 +76,16 @@ export function fmtWhen(iso, t) {
   return `${day} · ${time24(d)}`;
 }
 
+/** "Today", "Tomorrow", "Sat, Nov 14" (no time) */
+export function fmtDayShort(date, t) {
+  const d = new Date(date);
+  const now = new Date();
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  if (sameDay(d, now)) return t("when.today");
+  if (sameDay(d, tomorrow)) return t("when.tomorrow");
+  return d.toLocaleDateString(locale(), { weekday: "short", month: "short", day: "numeric" });
+}
+
 export function fmtDateLong(iso) {
   return new Date(iso).toLocaleDateString(locale(), { weekday: "long", month: "long", day: "numeric" });
 }

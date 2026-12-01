@@ -1,11 +1,12 @@
 // Table detail sheet: facts, members, join / leave / cancel, host tools, midpoint suggestions, share, calendar, report.
-import { esc, personName, qs, resizeImage, fmtDateLong, fmtMoney, isPast, midpoint, haversineKm, mapsUrl, googleEmbedUrl, appleMapsUrl, isIOS, buildICS, downloadText } from "../util.js";
+import { esc, personName, qs, resizeImage, fmtDateLong, fmtWhen, fmtDayShort, fmtMoney, isPast, midpoint, haversineKm, mapsUrl, googleEmbedUrl, appleMapsUrl, isIOS, buildICS, downloadText } from "../util.js";
 import { t } from "../i18n.js";
 import { effectiveLoc } from "../location.js";
 import { state, bus, cuisineOf } from "../state.js";
 import { api } from "../api.js";
 import { openSheet, closeSheet, toast, confirmDialog, placeSearchHTML, bindPlaceSearch, announce, tipHTML, sourcesHTML } from "../ui.js";
 import { invitationUrl } from "../invitation.js";
+import { pollDays, tally, bestSlots, answered, sameSlot } from "../time-poll.js";
 import { publicLabel, startName, fuzz } from "../place-names.js";
 import { googlePlacesSearch } from "../google-maps.js";
 import { restaurantsForKeys, groupSuggestions } from "../geo.js";
@@ -34,6 +35,8 @@ export async function openTable(id, { onClose } = {}) {
   let schedChange = null; // { prev_starts_at, changed_at } after the host moved the time
   let removedList = []; // host only: people removed from this table (they can come back if the host lets them)
   let proposals = []; // friends table: places people have proposed; the host picks one
+  let times = null; // friends table: who is free when ([{ user_id, slots }]); null = not shown
+  let myPick = null; // my ticks before saving (Set of ms); null = what's saved
   let suggestions = null;
   let photos = [];
   let feelings = null; // post-meal check-ins (mine + what others at the table shared)
@@ -96,6 +99,9 @@ export async function openTable(id, { onClose } = {}) {
     schedChange = await api.scheduleChange?.(id).catch(() => null) ?? null;
     removedList = tb.my_status === "host" ? (await api.listRemoved?.(id).catch(() => [])) || [] : [];
     proposals = tb.is_private && ["host", "joined"].includes(tb.my_status) ? (await api.listProposals?.(id).catch(() => [])) || [] : [];
+    const pollOpen = tb.is_private && ["host", "joined"].includes(tb.my_status) && ["open", "full"].includes(tb.status) && !isPast(tb.starts_at);
+    times = pollOpen ? (await api.listTimes?.(id).catch(() => null)) ?? null : null;
+    myPick = null;
     draw();
   }
 
@@ -294,6 +300,11 @@ export async function openTable(id, { onClose } = {}) {
     // ---- how the meal felt (after the meal, members only)
     if (isMember && started && !tb.is_sample) html.push(`<div class="section" id="feel-section">${feelingSectionHTML(feelings)}</div>`);
 
+    // ---- when is everyone free? (friends tables, before the meal)
+    if (tb.is_private && isMember && live && !started && Array.isArray(times)) {
+      html.push(`<div class="section time-poll" id="tp-section">${timesHTML()}</div>`);
+    }
+
     // ---- venue / midpoint
     if ((isHost || (tb.is_private && isMember)) && live) {
       const withStart = startingPoints();
@@ -488,6 +499,48 @@ export async function openTable(id, { onClose } = {}) {
       ${reminder || ""}
       ${canChange && tb.venue ? `<button type="button" class="btn sm" data-act="change-venue" style="margin-top:8px">${esc(t(tb.my_status === "host" ? "td.changeVenue" : "td.suggestOther"))}</button>` : ""}</div>`;
   }
+  // "When is everyone free?": tick the meal times that work; the time most people can make comes first.
+  function savedMine() {
+    const me = state.session?.userId;
+    return new Set(((times || []).find((v) => v.user_id === me)?.slots || []).map((x) => new Date(x).getTime()));
+  }
+  function timesHTML() {
+    const me = state.session?.userId;
+    const isHost = tb.my_status === "host";
+    const mine = myPick ?? savedMine();
+    // Count my unsaved ticks too, so the grid and the best time update as I tap.
+    const votes = (times || []).map((v) => (v.user_id === me ? { ...v, slots: [...mine].map((k) => new Date(k).toISOString()) } : v));
+    const counts = tally(votes);
+    const total = votes.length;
+    const dirty = myPick != null && (myPick.size !== savedMine().size || [...myPick].some((k) => !savedMine().has(k)));
+    const rows = pollDays().map((d) => `<div class="tp-row"><span class="tp-day">${esc(fmtDayShort(d.day, t))}</span>${d.slots
+      .map((s) => {
+        const k = new Date(s.iso).getTime();
+        const n = (counts.get(k) || []).length;
+        const on = mine.has(k);
+        const label = `${fmtDayShort(d.day, t)}, ${t("tp." + s.key)}`;
+        return `<button type="button" class="tp-cell${on ? " on" : ""}" data-act="tp-toggle" data-k="${k}" aria-pressed="${on}" aria-label="${esc(label)}" ${s.past ? "disabled" : ""}>
+          <span>${esc(t("tp." + s.key))}</span>${n ? `<small>${esc(t("tp.count", { k: n, n: total }))}</small>` : ""}</button>`;
+      })
+      .join("")}</div>`).join("");
+    const best = bestSlots(votes)[0];
+    const bestHTML = best
+      ? `<div class="tp-best"><div><strong>${esc(t("tp.best", { when: fmtWhen(best.iso, t) }))}</strong><small>${esc(t("tp.bestN", { k: best.n, n: total }))}</small></div>
+          ${sameSlot(best.iso, tb.starts_at) ? `<span class="tp-now">✓ ${esc(t("tp.isNow"))}</span>`
+            : isHost ? `<button type="button" class="btn sm primary" data-act="tp-use" data-iso="${esc(best.iso)}">${esc(t("tp.use"))}</button>` : ""}</div>`
+      : `<p class="muted" style="margin:0">${esc(t("tp.none"))}</p>`;
+    return `<h3>🗓️ ${esc(t("tp.title"))}</h3>
+      <p class="hint" style="margin-top:0">${esc(t("tp.hint"))}</p>
+      <div class="tp-grid" role="group" aria-label="${esc(t("tp.title"))}">${rows}</div>
+      <p class="hint tp-answered">${esc(t("tp.answered", { a: answered(votes), n: total }))}${isHost ? "" : ` · ${esc(t("tp.guest"))}`}</p>
+      ${dirty ? `<button type="button" class="btn primary block" data-act="tp-save">${esc(t("tp.save"))}</button>` : ""}
+      ${bestHTML}`;
+  }
+  function paintTimes() {
+    const box = !sheet.closed && qs("#tp-section", sheet.body);
+    if (box) box.innerHTML = timesHTML();
+  }
+
   // "Places people proposed": everyone at a friends table sees them; only the host has "Let's eat here!".
   function proposalsHTML(isHost) {
     const me = state.session?.userId;
@@ -721,6 +774,22 @@ export async function openTable(id, { onClose } = {}) {
     switch (act) {
       case "close":
         sheet.close("button");
+        break;
+      case "tp-toggle": {
+        const k = Number(btn.dataset.k);
+        myPick = new Set(myPick ?? savedMine());
+        myPick.has(k) ? myPick.delete(k) : myPick.add(k);
+        paintTimes();
+        qs(`#tp-section [data-k="${k}"]`, sheet.body)?.focus();
+        break;
+      }
+      case "tp-save": {
+        const picked = [...(myPick ?? savedMine())].map((k) => new Date(k).toISOString());
+        await mutate(btn, () => api.setMyTimes(tb.id, picked), t("tp.saved"));
+        break;
+      }
+      case "tp-use":
+        await mutate(btn, () => api.setSchedule(tb.id, btn.dataset.iso, tb.note || ""), t("td.timeSaved"));
         break;
       case "allow-back":
         await mutate(btn, () => api.allowBack(tb.id, uidOf), t("td.allowedBack", { name: btn.dataset.name }));

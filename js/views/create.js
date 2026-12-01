@@ -203,6 +203,7 @@ export function openCreate({ onClose } = {}) {
           <div class="field" style="flex:1;min-width:150px" id="f-date"><label for="c-date">${esc(t("cr.date"))}</label><input id="c-date" type="date" min="${todayStr()}" value="${esc(d.date)}"></div>
           <div class="field" style="flex:1;min-width:120px" id="f-time"><label for="c-time">${esc(t("cr.time"))}</label><input id="c-time" type="time" value="${esc(d.time)}"></div>
         </div>
+        ${isFriends() ? `<p class="hint" style="margin-top:-4px">🗓️ ${esc(t("tp.createHint"))}</p>` : ""}
         <div class="field" id="c-base"><details id="c-base-d" ${baseLoc() ? "" : "open"}><summary id="c-base-sum"></summary><div id="c-loc"></div></details></div>
         ${startBlock}
         ${venueBlock}
